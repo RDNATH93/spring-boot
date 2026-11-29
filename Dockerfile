@@ -4,21 +4,22 @@
 FROM eclipse-temurin:25-jdk-alpine AS builder
 WORKDIR /build
 
-# 1. Copy build configuration files first to leverage Docker layer caching
+# 1. Copy Maven wrapper and pom.xml to cache dependencies
 COPY .mvn/ .mvn
 COPY mvnw pom.xml ./
+RUN chmod +x mvnw
 
-# 2. Download dependencies (this layer stays cached unless pom.xml changes)
+# 2. Download dependencies (cached unless pom.xml changes)
 RUN ./mvnw dependency:go-offline
 
-# 3. Copy source code and build the application package
+# 3. Build the executable JAR
 COPY src ./src
 RUN ./mvnw clean package -DskipTests
 
 # 4. Extract layers using Spring Boot 4's modern jarmode=tools
 # Excludes *-plain.jar so wildcard expansion never fails
 RUN JAR_FILE=$(ls target/*.jar | grep -v '\-plain\.jar$' | head -n 1) && \
-    java -Djarmode=tools -jar "$JAR_FILE" extract
+    java -Djarmode=tools -jar "$JAR_FILE" extract --layers --launcher --destination extracted
 
 # ==========================================
 # Stage 2: Final Lightweight Runtime Image
@@ -26,21 +27,19 @@ RUN JAR_FILE=$(ls target/*.jar | grep -v '\-plain\.jar$' | head -n 1) && \
 FROM eclipse-temurin:25-jre-alpine
 WORKDIR /app
 
-# Create a non-root system user for security
+# Create a non-root system user for GKE security compliance
 RUN addgroup -S spring && adduser -S spring -G spring
 
-# 5. Copy extracted layers from the builder stage
-# Dependencies change the least, application classes change the most
-COPY --from=builder /build/dependencies/ ./
-COPY --from=builder /build/spring-boot-loader/ ./
-COPY --from=builder /build/snapshot-dependencies/ ./
-COPY --from=builder /build/application/ ./
+# 5. Copy extracted layers in order from least to most frequently changed
+COPY --from=builder /build/extracted/dependencies/ ./
+COPY --from=builder /build/extracted/spring-boot-loader/ ./
+COPY --from=builder /build/extracted/snapshot-dependencies/ ./
+COPY --from=builder /build/extracted/application/ ./
 
-# Switch to the non-root user
+# Switch to non-root user
 USER spring:spring
 
-# Expose the application port
 EXPOSE 8080
 
-# 6. Run the application using the Spring Boot JarLauncher
-ENTRYPOINT ["java", "org.springframework.boot.loader.launch.JarLauncher"]
+# 6. Run with container-aware memory limits for GKE
+ENTRYPOINT ["java", "-XX:+UseContainerSupport", "-XX:MaxRAMPercentage=75.0", "org.springframework.boot.loader.launch.JarLauncher"]
