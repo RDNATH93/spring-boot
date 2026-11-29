@@ -15,8 +15,10 @@ RUN ./mvnw dependency:go-offline
 COPY src ./src
 RUN ./mvnw clean package -DskipTests
 
-# 4. Extract application layers using Spring Boot's built-in tool
-RUN java -Djarmode=layertools -jar target/*.jar extract
+# 4. Extract layers using Spring Boot 4's modern jarmode=tools
+# Excludes *-plain.jar so wildcard expansion never fails
+RUN JAR_FILE=$(ls target/*.jar | grep -v '\-plain\.jar$' | head -n 1) && \
+    java -Djarmode=tools -jar "$JAR_FILE" extract --layers --launcher
 
 # ==========================================
 # Stage 2: Final Lightweight Runtime Image
