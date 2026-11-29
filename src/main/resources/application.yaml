@@ -1,0 +1,3 @@
+spring:
+  application:
+    name: deploy-gke-by-github-action
