@@ -6,7 +6,7 @@ import org.springframework.web.bind.annotation.*;
 class HelloController {
     
   @GetMapping
-  public string greet(){
+  public String greet(){
         return "hello world";
   }
 
