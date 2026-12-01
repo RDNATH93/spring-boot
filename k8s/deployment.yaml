@@ -27,6 +27,11 @@ spec:
           image: IMAGE_PLACEHOLDER # Replaced dynamically in CI/CD
           ports:
             - containerPort: 8080
+          env:
+            - name: OTEL_EXPORTER_OTLP_TRACES_ENDPOINT
+              value: "http://cluster.local"
+            - name: OTEL_EXPORTER_OTLP_METRICS_ENDPOINT
+              value: "http://cluster.local"
           resources:
             requests:
               cpu: "500m"

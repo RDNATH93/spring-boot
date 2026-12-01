@@ -15,3 +15,22 @@ management:
       enabled: true
     readinessstate:
       enabled: true
+
+  tracing:
+    sampling:
+      probability: 1.0 # Set to 0.1 (10%) in high-traffic production
+  opentelemetry:
+    tracing:
+      export:
+        otlp:
+          endpoint: ${OTEL_EXPORTER_OTLP_TRACES_ENDPOINT:http://localhost:4318/v1/traces}
+  otlp:
+    metrics:
+      export:
+        url: ${OTEL_EXPORTER_OTLP_METRICS_ENDPOINT:http://localhost:4318/v1/metrics}
+        step: 15s
+
+logging:
+  structured:
+    format:
+      console: gcp # Native Spring Boot structured logging formatted for Google Cloud Logging
