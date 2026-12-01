@@ -33,4 +33,4 @@ management:
 logging:
   structured:
     format:
-      console: gcp # Native Spring Boot structured logging formatted for Google Cloud Logging
+      console: logstash # Native Spring Boot structured logging formatted for Google Cloud Logging
