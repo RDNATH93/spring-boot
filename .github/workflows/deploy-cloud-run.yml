@@ -78,5 +78,6 @@ jobs:
             --startup-probe=httpGet.path=/actuator/health/liveness,httpGet.port=8080,initialDelaySeconds=10,periodSeconds=5,failureThreshold=30
 
       - name: Show Service URL
-        run: echo "Deployed URL: ${{ steps.deploy.outputs.url }}"
+        run: |
+         echo "Deployed URL: ${{ steps.deploy.outputs.url }}"
 
